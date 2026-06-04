@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>UBIO Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root { --ink:#0f0e0c; --paper:#f5f0e8; --accent:#c84b2f; --muted:#8a8070; --rule:#d4cec4; --card:#fffdf9; --success:#2d7d46; }
+    *,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:'DM Sans',sans-serif; background:var(--paper); color:var(--ink); min-height:100vh; }
+
+    #login-screen { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:2rem; }
+    .login-box { background:var(--card); border:1.5px solid var(--ink); width:100%; max-width:380px; padding:2.5rem; }
+    .login-box h1 { font-family:'DM Serif Display',serif; font-size:1.6rem; margin-bottom:0.25rem; }
+    .login-box .subtitle { font-size:0.82rem; color:var(--muted); margin-bottom:2rem; }
+
+    #dashboard-screen { display:none; }
+    header { border-bottom:1.5px solid var(--ink); padding:1.25rem 2.5rem; display:flex; align-items:center; gap:1.5rem; }
+    .logo { font-family:'DM Serif Display',serif; font-size:1.6rem; }
+    .logo span { color:var(--accent); }
+    #group-name-header { font-size:0.85rem; color:var(--muted); border-left:1px solid var(--rule); padding-left:1.5rem; }
+    .logout-btn { margin-left:auto; background:none; border:none; font-size:0.82rem; color:var(--muted); cursor:pointer; font-family:'DM Sans',sans-serif; }
+    .logout-btn:hover { color:var(--accent); }
+
+    main { max-width:960px; margin:0 auto; padding:2.5rem 2rem; }
+
+    .stats-bar { display:grid; grid-template-columns:repeat(3,1fr); border:1.5px solid var(--ink); margin-bottom:2.5rem; }
+    .stat { padding:1.25rem 1.5rem; border-right:1px solid var(--rule); }
+    .stat:last-child { border-right:none; }
+    .stat-label { font-family:'DM Mono',monospace; font-size:0.65rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:0.4rem; }
+    .stat-value { font-family:'DM Serif Display',serif; font-size:2rem; letter-spacing:-0.02em; }
+    .stat-sub { font-size:0.72rem; color:var(--muted); margin-top:0.2rem; }
+
+    .panel { background:var(--card); border:1.5px solid var(--ink); margin-bottom:2rem; }
+    .panel-header { padding:1rem 1.5rem; border-bottom:1px solid var(--rule); display:flex; align-items:center; justify-content:space-between; }
+    .panel-title { font-family:'DM Serif Display',serif; font-size:1.1rem; }
+    .panel-body { padding:0; }
+
+    table { width:100%; border-collapse:collapse; }
+    th { font-family:'DM Mono',monospace; font-size:0.65rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); text-align:left; padding:0.75rem 1.25rem; border-bottom:1px solid var(--rule); background:var(--paper); }
+    td { padding:0.85rem 1.25rem; font-size:0.85rem; border-bottom:1px solid var(--rule); vertical-align:middle; }
+    tr:last-child td { border-bottom:none; }
+    tr:hover td { background:#fffef5; }
+    .td-mono { font-family:'DM Mono',monospace; font-size:0.75rem; }
+    .td-muted { color:var(--muted); }
+
+    .btn { display:inline-block; padding:0.55rem 1.1rem; font-family:'DM Sans',sans-serif; font-size:0.82rem; font-weight:500; cursor:pointer; border:1.5px solid var(--ink); text-decoration:none; transition:background 0.15s,color 0.15s; background:transparent; color:var(--ink); }
+    .btn-primary { background:var(--ink); color:var(--paper); }
+    .btn-primary:hover { background:#2a2820; }
+    .btn-ghost:hover { background:var(--ink); color:var(--paper); }
+    .btn-danger { border-color:var(--accent); color:var(--accent); }
+    .btn-danger:hover { background:var(--accent); color:white; }
+    .btn-sm { padding:0.3rem 0.65rem; font-size:0.75rem; }
+    .btn:disabled { opacity:0.4; cursor:not-allowed; }
+
+    .field { margin-bottom:0.85rem; }
+    .field label { display:block; font-size:0.72rem; font-weight:500; letter-spacing:0.04em; margin-bottom:0.3rem; color:var(--muted); text-transform:uppercase; }
+    .field input { width:100%; padding:0.55rem 0.75rem; border:1px solid var(--rule); background:var(--paper); font-family:'DM Sans',sans-serif; font-size:0.875rem; color:var(--ink); outline:none; }
+    .field input:focus { border-color:var(--ink); }
+    .field-hint { font-size:0.72rem; color:var(--muted); margin-top:0.25rem; }
+
+    .alert { padding:0.65rem 1rem; font-size:0.82rem; margin-bottom:1rem; border-left:3px solid; }
+    .alert-error { background:#fff5f5; border-color:var(--accent); color:var(--accent); }
+    .alert-success { background:#f0fff4; border-color:var(--success); color:var(--success); }
+
+    .badge { display:inline-block; padding:0.15rem 0.5rem; font-family:'DM Mono',monospace; font-size:0.65rem; letter-spacing:0.05em; text-transform:uppercase; border:1px solid; }
+    .badge-success { border-color:var(--success); color:var(--success); }
+    .badge-error { border-color:var(--accent); color:var(--accent); }
+    .badge-pending { border-color:var(--muted); color:var(--muted); }
+
+    .table-empty { padding:2.5rem; text-align:center; color:var(--muted); font-size:0.85rem; }
+
+    .modal-overlay { display:none; position:fixed; inset:0; background:rgba(15,14,12,0.55); z-index:100; align-items:center; justify-content:center; }
+    .modal-overlay.open { display:flex; }
+    .modal { background:var(--card); border:1.5px solid var(--ink); width:100%; max-width:420px; margin:1rem; }
+    .modal-header { padding:1.1rem 1.5rem; border-bottom:1px solid var(--rule); display:flex; align-items:center; justify-content:space-between; }
+    .modal-title { font-family:'DM Serif Display',serif; font-size:1.1rem; }
+    .modal-close { background:none; border:none; font-size:1.1rem; cursor:pointer; color:var(--muted); }
+    .modal-body { padding:1.25rem 1.5rem; }
+    .modal-footer { padding:1rem 1.5rem; border-top:1px solid var(--rule); display:flex; justify-content:flex-end; gap:0.5rem; }
+
+    .onboarding-link { display:inline-block; margin-top:0.5rem; font-size:0.8rem; color:var(--success); font-weight:500; }
+    .mock-badge { font-family:'DM Mono',monospace; font-size:0.65rem; background:#fffbe6; border:1px solid #e8d87a; padding:0.1rem 0.4rem; color:#7a6a00; }
+  </style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-box">
+    <h1>UBIO Admin</h1>
+    <div class="subtitle">Sign in to manage your group</div>
+    <div id="login-alert"></div>
+    <div class="field"><label>Group Slug</label><input type="text" id="login-slug" placeholder="e.g. springfield-library"/></div>
+    <div class="field"><label>Password</label><input type="password" id="login-password" placeholder="Your admin password"/></div>
+    <button class="btn btn-primary" style="width:100%;margin-top:0.5rem" onclick="doLogin()">Sign In</button>
+    <div style="margin-top:1.5rem;font-size:0.78rem;color:var(--muted)"><a href="/" style="color:var(--muted)">← Back to UBIO</a></div>
+  </div>
+</div>
+
+<div id="dashboard-screen">
+  <header>
+    <div class="logo">UBI<span>O</span></div>
+    <div id="group-name-header">—</div>
+    <button class="logout-btn" onclick="doLogout()">Sign out</button>
+  </header>
+  <main>
+    <div class="stats-bar">
+      <div class="stat">
+        <div class="stat-label">Pool Balance</div>
+        <div class="stat-value">$<span id="stat-balance">—</span></div>
+        <div class="stat-sub">available for payouts</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Subscribers</div>
+        <div class="stat-value" id="stat-count">—</div>
+        <div class="stat-sub">active recipients</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Total Paid Out</div>
+        <div class="stat-value">$<span id="stat-paid">—</span></div>
+        <div class="stat-sub">all time</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Subscribers</div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('add-modal')">+ Add Subscriber</button>
+      </div>
+      <div class="panel-body"><div id="subscribers-container"><div class="table-empty">Loading…</div></div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Recent Payouts</div>
+        <button class="btn btn-ghost btn-sm" onclick="loadTransactions()">Refresh</button>
+      </div>
+      <div class="panel-body"><div id="transactions-container"><div class="table-empty">Loading…</div></div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Recent Donations</div>
+        <button class="btn btn-ghost btn-sm" onclick="loadDonations()">Refresh</button>
+      </div>
+      <div class="panel-body"><div id="donations-container"><div class="table-empty">Loading…</div></div></div>
+    </div>
+  </main>
+</div>
+
+<!-- Add subscriber modal -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add Subscriber</div>
+      <button class="modal-close" onclick="closeModal('add-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="add-alert"></div>
+      <div class="field"><label>Email</label><input type="email" id="add-email" placeholder="recipient@example.com"/></div>
+      <div class="field"><label>Phone</label><input type="tel" id="add-phone" placeholder="10 or 11 digits"/></div>
+      <div class="field">
+        <label>Note (optional)</label>
+        <input type="text" id="add-note" placeholder="e.g. Library card #12345"/>
+        <div class="field-hint">Internal note — not shown to the subscriber.</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('add-modal')">Cancel</button>
+      <button class="btn btn-primary" id="add-btn" onclick="submitAdd()">Add & Send Payout Setup</button>
+    </div>
+  </div>
+</div>
+
+<!-- Remove modal -->
+<div class="modal-overlay" id="remove-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Remove Subscriber</div>
+      <button class="modal-close" onclick="closeModal('remove-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:0.9rem;color:var(--muted);line-height:1.6">Remove <strong id="remove-email-display">—</strong>? They will no longer receive payouts.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('remove-modal')">Cancel</button>
+      <button class="btn btn-danger" id="remove-btn" onclick="confirmRemove()">Remove</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let token = localStorage.getItem('ubio_token');
+  let session = JSON.parse(localStorage.getItem('ubio_session') || 'null');
+  let removeTargetId = null;
+
+  const urlSlug = new URLSearchParams(window.location.search).get('slug');
+  if (urlSlug) document.getElementById('login-slug').value = urlSlug;
+  if (token && session) showDashboard();
+
+  function esc(s) { return s ? String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') : ''; }
+
+  async function doLogin() {
+    const slug = document.getElementById('login-slug').value.trim();
+    const password = document.getElementById('login-password').value;
+    if (!slug || !password) return;
+    try {
+      const res = await fetch(`/api/groups/${slug}/login`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ password })
+      });
+      const data = await res.json();
+      if (!res.ok) { document.getElementById('login-alert').innerHTML = `<div class="alert alert-error">${data.error}</div>`; return; }
+      token = data.token; session = data.group;
+      localStorage.setItem('ubio_token', token);
+      localStorage.setItem('ubio_session', JSON.stringify(session));
+      showDashboard();
+    } catch(e) { document.getElementById('login-alert').innerHTML = '<div class="alert alert-error">Network error</div>'; }
+  }
+  document.getElementById('login-password').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+  function doLogout() {
+    localStorage.removeItem('ubio_token'); localStorage.removeItem('ubio_session');
+    token = null; session = null;
+    document.getElementById('dashboard-screen').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'flex';
+  }
+
+  function showDashboard() {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('dashboard-screen').style.display = 'block';
+    document.getElementById('group-name-header').textContent = session.name;
+    loadBalance(); loadSubscribers(); loadTransactions(); loadDonations();
+  }
+
+  async function api(path, opts = {}) {
+    const res = await fetch(path, { ...opts, headers: { 'Content-Type':'application/json', 'Authorization':`Bearer ${token}`, ...(opts.headers||{}) } });
+    if (res.status === 401) { doLogout(); return null; }
+    return res;
+  }
+
+  async function loadBalance() {
+    try {
+      const res = await api('/api/admin/balance');
+      const data = await res.json();
+      document.getElementById('stat-balance').textContent = data.balance_usd;
+    } catch(e) { document.getElementById('stat-balance').textContent = 'err'; }
+  }
+
+  async function loadSubscribers() {
+    try {
+      const res = await api('/api/admin/subscribers');
+      const subs = await res.json();
+      document.getElementById('stat-count').textContent = subs.length;
+      const el = document.getElementById('subscribers-container');
+      if (!subs.length) { el.innerHTML = '<div class="table-empty">No subscribers yet.</div>'; return; }
+      el.innerHTML = `<table><thead><tr><th>Email</th><th>Phone</th><th>Payout Account</th><th>Note</th><th>Added</th><th></th></tr></thead><tbody>
+        ${subs.map(s => `<tr>
+          <td>${esc(s.email)}</td>
+          <td class="td-mono">${esc(s.phone)}</td>
+          <td class="td-mono td-muted">${s.stripe_recipient_id
+            ? (s.stripe_recipient_id.startsWith('acct_mock')
+               ? `<span class="mock-badge">mock</span> ${esc(s.stripe_recipient_id)}`
+               : `<span class="badge badge-success">linked</span>`)
+            : '<span class="badge badge-pending">pending</span>'}</td>
+          <td class="td-muted">${esc(s.note)||'—'}</td>
+          <td class="td-mono td-muted">${new Date(s.created_at).toLocaleDateString()}</td>
+          <td><button class="btn btn-danger btn-sm" onclick="openRemove(${s.id},'${esc(s.email)}')">Remove</button></td>
+        </tr>`).join('')}
+      </tbody></table>`;
+    } catch(e) { document.getElementById('subscribers-container').innerHTML = '<div class="table-empty">Failed to load.</div>'; }
+  }
+
+  async function submitAdd() {
+    const btn = document.getElementById('add-btn');
+    btn.disabled = true; btn.textContent = 'Adding…';
+    try {
+      const res = await api('/api/admin/subscribers', {
+        method:'POST',
+        body: JSON.stringify({
+          email: document.getElementById('add-email').value.trim(),
+          phone: document.getElementById('add-phone').value.trim(),
+          note: document.getElementById('add-note').value.trim(),
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) { document.getElementById('add-alert').innerHTML = `<div class="alert alert-error">${data.error}</div>`; }
+      else {
+        const linkHtml = data.mock
+          ? `<br/><small style="color:var(--muted)">(Mock mode — no real onboarding link)</small>`
+          : `<br/><a class="onboarding-link" href="${data.onboardingUrl}" target="_blank">Send this payout setup link to the subscriber →</a>`;
+        document.getElementById('add-alert').innerHTML = `<div class="alert alert-success">Subscriber added!${linkHtml}</div>`;
+        loadSubscribers();
+      }
+    } catch(e) { document.getElementById('add-alert').innerHTML = '<div class="alert alert-error">Network error</div>'; }
+    btn.disabled = false; btn.textContent = 'Add & Send Payout Setup';
+  }
+
+  function openRemove(id, email) { removeTargetId = id; document.getElementById('remove-email-display').textContent = email; openModal('remove-modal'); }
+  async function confirmRemove() {
+    const btn = document.getElementById('remove-btn'); btn.disabled = true;
+    try { await api(`/api/admin/subscribers/${removeTargetId}`, { method:'DELETE' }); closeModal('remove-modal'); loadSubscribers(); }
+    catch(e) {}
+    btn.disabled = false;
+  }
+
+  async function loadTransactions() {
+    try {
+      const res = await api('/api/admin/transactions');
+      const txns = await res.json();
+      // Compute total paid
+      const totalPaid = txns.filter(t => t.status === 'success').reduce((s, t) => s + Number(t.amount_cents), 0);
+      document.getElementById('stat-paid').textContent = (totalPaid / 100).toFixed(2);
+      const el = document.getElementById('transactions-container');
+      if (!txns.length) { el.innerHTML = '<div class="table-empty">No payouts yet.</div>'; return; }
+      el.innerHTML = `<table><thead><tr><th>Date</th><th>Recipient</th><th>Amount</th><th>Transfer ID</th><th>Status</th></tr></thead><tbody>
+        ${txns.map(t => `<tr>
+          <td class="td-mono td-muted">${new Date(t.created_at).toLocaleString()}</td>
+          <td>${esc(t.email)||'—'}</td>
+          <td class="td-mono">$${(t.amount_cents/100).toFixed(2)}</td>
+          <td class="td-mono td-muted" style="font-size:0.7rem">${esc(t.stripe_transfer_id)||'—'}</td>
+          <td><span class="badge badge-${t.status==='success'?'success':'error'}">${t.status}</span></td>
+        </tr>`).join('')}
+      </tbody></table>`;
+    } catch(e) { document.getElementById('transactions-container').innerHTML = '<div class="table-empty">Failed to load.</div>'; }
+  }
+
+  async function loadDonations() {
+    try {
+      const res = await api('/api/admin/donations');
+      const donations = await res.json();
+      const el = document.getElementById('donations-container');
+      if (!donations.length) { el.innerHTML = '<div class="table-empty">No donations yet.</div>'; return; }
+      el.innerHTML = `<table><thead><tr><th>Date</th><th>Amount</th><th>Payment ID</th><th>Status</th></tr></thead><tbody>
+        ${donations.map(d => `<tr>
+          <td class="td-mono td-muted">${new Date(d.created_at).toLocaleString()}</td>
+          <td class="td-mono">$${(d.amount_cents/100).toFixed(2)}</td>
+          <td class="td-mono td-muted" style="font-size:0.7rem">${esc(d.stripe_payment_intent_id)||'—'}</td>
+          <td><span class="badge badge-${d.status==='confirmed'?'success':d.status==='pending'?'pending':'error'}">${d.status}</span></td>
+        </tr>`).join('')}
+      </tbody></table>`;
+    } catch(e) { document.getElementById('donations-container').innerHTML = '<div class="table-empty">Failed to load.</div>'; }
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+    document.querySelectorAll(`#${id} input`).forEach(el => el.value = '');
+    document.querySelectorAll(`#${id} .alert`).forEach(el => el.innerHTML = '');
+  }
+  document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if(e.target===o) o.classList.remove('open'); }));
+</script>
+</body>
+</html>
